@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EcoAventura — Juego de Ecosistemas (4°)</title>
+  <style>
+    :root{ --bg:#f3fbf6; --card:#ffffff; --accent:#26a69a; --accent-2:#ffb74d; --danger:#e57373; --text:#124b3a }
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,#eafff4, #f3fbf6);color:var(--text)}
+    .wrap{max-width:960px;margin:24px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:1.6rem}
+    .meta{margin-left:auto;text-align:right}
+
+    .card{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(10,30,20,0.06)}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+    select, button{padding:10px 12px;border-radius:10px;border:1px solid #dbeee7;background:white}
+    button.primary{background:var(--accent);color:white;border:none}
+
+    .game-area{display:grid;grid-template-columns:1fr 300px;gap:18px;margin-top:18px}
+    .question-box{padding:18px;border-radius:12px}
+
+    .question{font-weight:700;font-size:1.15rem}
+    .options{display:grid;gap:10px;margin-top:12px}
+    .option{padding:12px;border-radius:10px;border:1px solid #d0e8df;cursor:pointer}
+    .option:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.06)}
+
+    .feedback{margin-top:12px;padding:10px;border-radius:8px;display:none}
+    .correct{background:#e6f7f3;color:#056c56}
+    .wrong{background:#fff0f0;color:#a12b2b}
+
+    .sidebar{position:sticky;top:28px;height:max-content}
+    .progress{margin-top:12px}
+    .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .badge{padding:8px 10px;border-radius:999px;border:2px dashed rgba(0,0,0,0.06);min-width:88px;text-align:center;font-weight:700}
+
+    .big-badge{margin-top:16px;padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}
+    .svg-b{width:56px;height:56px;border-radius:10px;display:inline-grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:white}
+
+    footer{margin-top:20px;text-align:center;color:#2d6a5a}
+
+    /* Animaciones simples */
+    .celebrate{animation:pop 700ms ease}
+    @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}
+
+    /* Responsive */
+    @media(max-width:820px){.game-area{grid-template-columns:1fr}.sidebar{position:relative;top:0}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>EcoAventura — Aprende Ecosistemas</h1>
+        <div style="color:#2b6b59;opacity:.9">Juego interactivo para estudiantes de 4°. 15 preguntas • 3 niveles • Insignias</div>
+      </div>
+      <div class="meta">
+        <div id="playerNameText">Jugador: <strong id="playerName">JUGADOR</strong></div>
+        <div style="font-size:.85rem;color:#4b8b74">Puntaje: <span id="score">0</span></div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <input id="nameInput" placeholder="Escribe tu nombre" style="flex:1;padding:10px;border-radius:10px;border:1px solid #dbeee7" />
+        <select id="levelSelect">
+          <option value="1">Nivel 1 — Fácil</option>
+          <option value="2">Nivel 2 — Intermedio</option>
+          <option value="3">Nivel 3 — Difícil</option>
+        </select>
+        <button id="startBtn" class="primary">Iniciar Juego</button>
+        <button id="resetBtn">Reiniciar</button>
+      </div>
+
+      <div class="game-area">
+        <section class="question-box card" id="mainBox">
+          <div id="stageInfo" style="display:flex;align-items:center;gap:8px">
+            <div style="font-weight:800;border-radius:8px;padding:8px 10px;background:#f0fff9">Pregunta <span id="qIndex">0</span>/15</div>
+            <div style="margin-left:auto">Nivel: <span id="levelBadge" style="font-weight:800">-</span></div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div class="question" id="questionText">Presiona "Iniciar Juego" para comenzar</div>
+            <div class="options" id="options"></div>
+
+            <div id="feedback" class="feedback"></div>
+          </div>
+
+        </section>
+
+        <aside class="sidebar card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Panel del Jugador</strong>
+            <small id="remaining">Restantes: 15</small>
+          </div>
+
+          <div class="progress">
+            <div>Progreso</div>
+            <div style="height:10px;background:#eef8f5;border-radius:8px;margin-top:8px;overflow:hidden">
+              <div id="progressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#26a69a,#66bb6a)"></div>
+            </div>
+          </div>
+
+          <div class="badges" id="badgesArea">
+            <!-- Badges dinámicas -->
+          </div>
+
+          <div class="big-badge" id="bigBadgeBox" style="display:none">
+            <div class="svg-b" id="bigBadgeIcon">🏆</div>
+            <div>
+              <div id="bigBadgeTitle" style="font-weight:800">Insignia desbloqueada</div>
+              <div id="bigBadgeDesc" style="font-size:.9rem;opacity:.85">Has logrado algo genial</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <button id="hintBtn">Pista (pierdes 2 puntos)</button>
+            <button id="skipBtn">Saltar pregunta</button>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        Consejo: identifica primero si la pregunta habla de seres vivos (biótico) o del entorno (abiótico). ¡Mucho ánimo!
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // Datos del juego: 15 preguntas con dificultad (1=fácil,2=intermedio,3=difícil)
+    const QUESTIONS = [
+      {q: '¿Cuál de estos es un factor biótico en un ecosistema?', a:['Luz solar','Piedras','Plantas','Agua'], correct:2, level:1, explain:'Las plantas son seres vivos; por eso son factores bióticos.'},
+      {q: '¿Qué es un factor abiótico?', a:['Mamífero','Temperatura','Hongo','Árbol'], correct:1, level:1, explain:'Abiótico se refiere a elementos no vivos como la temperatura.'},
+      {q: 'En un estanque, ¿qué papel cumplen los peces?', a:['Productores','Consumidores','Descomponedores','Rocas'], correct:1, level:1, explain:'Los peces se alimentan de otros seres, por lo tanto son consumidores.'},
+      {q: '¿Cuál de estas opciones es un productor?', a:['Mariposa','Cactus','Lagarto','Pájaro'], correct:1, level:1, explain:'El cactus produce su propio alimento por fotosíntesis.'},
+      {q: '¿Cuál de estos NO es un factor abiótico?', a:['Salinidad','pH','Avanzada edad de un animal','Humedad'], correct:2, level:1, explain:'La edad de un animal es una característica biológica, no un factor abiótico.'},
+
+      {q: '¿Qué hacen los descomponedores en un ecosistema?', a:['Fabrican alimento','Descomponen materia orgánica','Capturan energía solar','Controlan el clima'], correct:1, level:2, explain:'Descomponen restos y devuelven nutrientes al suelo.'},
+      {q: '¿Cómo afecta la luz solar a un ecosistema?', a:['Afecta la fotosíntesis','No tiene efecto','Convierte organismos en abióticos','Produce lluvia directamente'], correct:0, level:2, explain:'La luz es necesaria para la fotosíntesis de los productores.'},
+      {q: 'Si sube la temperatura, ¿qué puede ocurrir en un ecosistema?', a:['Cambio en la distribución de especies','Las rocas se vuelven vivas','Desaparece la gravedad','El suelo se vuelve biótico'], correct:0, level:2, explain:'La temperatura puede hacer que algunas especies se muevan o desaparezcan.'},
+      {q: 'Ejemplo de relación biótica entre dos seres:', a:['Depredación','Nitrógeno','pH','Luz'], correct:0, level:2, explain:'La depredación es una interacción entre organismos.'},
+      {q: '¿Qué es la biodiversidad?', a:['Variedad de seres vivos','Cantidad de luz','Medida de pH','Nivel de oxígeno solamente'], correct:0, level:2, explain:'Biodiversidad es la variedad y variación de vida en un lugar.'},
+
+      {q: 'Pregunta difícil: ¿Cuál término describe la suma de todas las poblaciones en un área?', a:['Población','Comunidad','Ecosistema','Bioma'], correct:1, level:3, explain:'Comunidad son todas las poblaciones (distintas especies) en un área.'},
+      {q: 'Cuando los humanos talan muchos árboles, ¿qué factor alteran principalmente?', a:['Biótico','Abiótico','Solo estético','Ninguno'], correct:0, level:3, explain:'La tala afecta factores bióticos (organismos) y puede alterar abióticos también.'},
+      {q: '¿Cuál NO es efecto directo de la contaminación en un ecosistema?', a:['Muerte de organismos','Disminución de calidad del agua','Incremento automático de biodiversidad','Acumulación de tóxicos'], correct:2, level:3, explain:'La contaminación reduce, no aumenta la biodiversidad por regla general.'},
+      {q: 'En una cadena alimentaria: planta → gusano → ave → zorro. ¿Quiénes son consumidores secundarios?', a:['Planta','Gusano','Ave','Zorro'], correct:2, level:3, explain:'El ave se alimenta del gusano (consumidor primario), por lo tanto es consumidor secundario.'},
+      {q: '¿Qué medida ayuda a conservar un ecosistema?', a:['Proteger hábitats','Aumentar contaminación','Talado sin control','Eliminar leyes ambientales'], correct:0, level:3, explain:'Proteger hábitats conserva la diversidad y función del ecosistema.'}
+    ];
+
+    // Estado del juego
+    let state = { name:'JUGADOR', level:1, index:0, score:0, asked:[], badges: new Set(), remaining:15 };
+
+    // DOM
+    const nameInput = document.getElementById('nameInput');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const levelSelect = document.getElementById('levelSelect');
+    const playerName = document.getElementById('playerName');
+    const qIndex = document.getElementById('qIndex');
+    const questionText = document.getElementById('questionText');
+    const optionsBox = document.getElementById('options');
+    const feedback = document.getElementById('feedback');
+    const scoreEl = document.getElementById('score');
+    const progressBar = document.getElementById('progressBar');
+    const remainingEl = document.getElementById('remaining');
+    const badgesArea = document.getElementById('badgesArea');
+    const bigBadgeBox = document.getElementById('bigBadgeBox');
+    const bigBadgeTitle = document.getElementById('bigBadgeTitle');
+    const bigBadgeDesc = document.getElementById('bigBadgeDesc');
+    const bigBadgeIcon = document.getElementById('bigBadgeIcon');
+    const levelBadge = document.getElementById('levelBadge');
+    const hintBtn = document.getElementById('hintBtn');
+    const skipBtn = document.getElementById('skipBtn');
+
+    // Helpers
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    function startGame(){
+      state.name = nameInput.value.trim() || 'JUGADOR';
+      state.level = parseInt(levelSelect.value);
+      state.index = 0; state.score = 0; state.asked=[]; state.badges = new Set(); state.remaining = 15;
+      playerName.textContent = state.name;
+      scoreEl.textContent = '0';
+      updateLevelBadge();
+      shuffle(QUESTIONS);
+      nextQuestion();
+    }
+
+    function updateLevelBadge(){
+      const map = {1:'FÁCIL',2:'INTERMEDIO',3:'DIFÍCIL'};
+      levelBadge.textContent = map[state.level];
+    }
+
+    function nextQuestion(){
+      if(state.index>=15){ endGame(); return }
+      // selecionar pregunta del nivel: intentar tomar aleatoria del set con el nivel elegido
+      const choices = QUESTIONS.filter((_,i)=> !state.asked.includes(i) && QUESTIONS[i].level===state.level);
+      // si no quedan, tomar cualquier otra no pedida
+      let qIndexChosen;
+      if(choices.length>0){
+        // pick index among available
+        const candidate = choices[Math.floor(Math.random()*choices.length)];
+        qIndexChosen = QUESTIONS.indexOf(candidate);
+      } else {
+        const other = QUESTIONS.filter((_,i)=> !state.asked.includes(i));
+        qIndexChosen = QUESTIONS.indexOf(other[Math.floor(Math.random()*other.length)]);
+      }
+      state.currentQ = qIndexChosen;
+      state.asked.push(qIndexChosen);
+      state.index++;
+      state.remaining--;
+      qIndex.textContent = state.index;
+      remainingEl.textContent = 'Restantes: ' + state.remaining;
+      progressBar.style.width = ((state.index-1)/15*100)+'%';
+
+      renderQuestion(QUESTIONS[qIndexChosen]);
+    }
+
+    function renderQuestion(q){
+      questionText.textContent = q.q;
+      optionsBox.innerHTML = '';
+      q.a.forEach((opt,i)=>{
+        const b = document.createElement('div');
+        b.className='option card-like option';
+        b.textContent = opt;
+        b.onclick = ()=>selectOption(i);
+        optionsBox.appendChild(b);
+      });
+      feedback.style.display='none';
+    }
+
+    function selectOption(choiceIndex){
+      const q = QUESTIONS[state.currentQ];
+      if(choiceIndex===q.correct){
+        state.score += 10 + (state.level-1)*5; // más puntos en niveles altos
+        scoreEl.textContent = state.score;
+        showFeedback(true, '¡Correcto! ' + q.explain);
+        unlockBadges(state.index);
+        // Celebración
+        optionsBox.querySelectorAll('.option')[choiceIndex].classList.add('celebrate');
+      } else {
+        state.score -= 2; if(state.score<0) state.score=0; scoreEl.textContent=state.score;
+        showFeedback(false, 'No es correcto. ' + q.explain);
+      }
+      // después de 1.2s avanzar
+      setTimeout(()=>{
+        progressBar.style.width = (state.index/15*100)+'%';
+        nextQuestion();
+      },1200);
+    }
+
+    function showFeedback(ok, text){
+      feedback.style.display='block';
+      feedback.className = 'feedback ' + (ok? 'correct':'wrong');
+      feedback.textContent = (ok? '✅ ':'❌ ') + text;
+    }
+
+    function endGame(){
+      progressBar.style.width = '100%';
+      questionText.textContent = '¡Juego terminado! Tu puntaje: ' + state.score;
+      optionsBox.innerHTML = '';
+      feedback.style.display='block';
+      feedback.className='feedback correct';
+      feedback.textContent = '¡Felicidades, ' + state.name + '! Completaste las 15 preguntas.';
+      showFinalBadges();
+    }
+
+    function unlockBadges(questionNumber){
+      // Lógica de insignias: cada vez que el jugador responde correctamente a ciertas posiciones o alcanza puntos
+      if(state.index===1) addBadge('Primer Paso','Contestaste tu primera pregunta', '🌱');
+      if(state.score>=50 && !state.badges.has('Planta')) addBadge('Planta Curiosa','Alcanzaste 50 puntos', '🌿');
+      if(state.index===5) addBadge('Explorador','Llegaste a la pregunta 5', '🧭');
+      if(state.index===10) addBadge('Investigador','Llegaste a la pregunta 10', '🔎');
+      if(state.score>=120 && !state.badges.has('Maestro')) addBadge('Maestro Eco','Puntaje excelente', '🏆');
+    }
+
+    function addBadge(id,title,icon){
+      if(state.badges.has(id)) return; state.badges.add(id);
+      const el = document.createElement('div'); el.className='badge'; el.innerHTML = icon + ' ' + title;
+      badgesArea.appendChild(el);
+      // mostrar grande
+      bigBadgeIcon.textContent = icon; bigBadgeTitle.textContent = title; bigBadgeDesc.textContent = '¡Insignia desbloqueada!';
+      bigBadgeBox.style.display='flex';
+      setTimeout(()=>{ bigBadgeBox.classList.add('celebrate'); },50);
+      setTimeout(()=>{ bigBadgeBox.classList.remove('celebrate'); },1000);
+    }
+
+    function showFinalBadges(){
+      // resaltar logro final segun puntaje
+      if(state.score>=120) addBadge('Maestro','Maestro del Ecosistema','🏆');
+      // resumen modal (simple)
+      setTimeout(()=>{
+        alert('Juego finalizado: ' + state.name + '\nPuntaje: ' + state.score + '\nInsignias: ' + Array.from(state.badges).length);
+      },400);
+    }
+
+    // Utilidades: pista y saltar
+    hintBtn.onclick = ()=>{
+      state.score = Math.max(0, state.score-2); scoreEl.textContent = state.score;
+      const q = QUESTIONS[state.currentQ];
+      showFeedback(false,'Pista: la respuesta correcta empieza con "' + q.a[q.correct][0] + '"');
+    }
+    skipBtn.onclick = ()=>{ nextQuestion(); }
+
+    startBtn.onclick = startGame;
+    resetBtn.onclick = ()=>{ location.reload(); };
+
+    // Al cargar, mezclar y preparar
+    (function init(){
+      shuffle(QUESTIONS);
+      updateLevelBadge();
+    })();
+
+    // Pequeñas mejoras: teclas 1-4 para responder
+    window.addEventListener('keydown', (e)=>{
+      if(!optionsBox.children.length) return;
+      const k = parseInt(e.key);
+      if(k>=1 && k<=4){ const idx = k-1; if(optionsBox.children[idx]) optionsBox.children[idx].click(); }
+    });
+  </script>
+</body>
+</html>
